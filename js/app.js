@@ -396,46 +396,12 @@
     });
   }
 
-  /** Cartilha: único lugar com o conteúdo integral do folder */
-  function renderCartilha() {
-    const viewer = $("#cartilha-viewer");
-    if (!viewer || typeof CARTILHA_CONTENT === "undefined") return;
-
-    const c = CARTILHA_CONTENT;
-
-    const cover = document.createElement("section");
-    cover.className = "cartilha-cover";
-      cover.innerHTML = `<h3>${c.titulo}</h3><p>${c.subtitulo}</p><p><strong>${c.destaque}</strong></p>`;
-
-    viewer.appendChild(cover);
-
-    for (let i = 0; i < c.blocos.length; i += 2) {
-      const spread = document.createElement("div");
-      spread.className = "cartilha-spread cartilha-spread--double";
-
-      [c.blocos[i], c.blocos[i + 1]].filter(Boolean).forEach((bloco) => {
-        const panel = document.createElement("article");
-        panel.className = "cartilha-panel";
-        panel.innerHTML = `
-          <span class="cartilha-panel__badge">${bloco.num} · ${bloco.titulo}</span>
-          <h3>${bloco.subtitulo}</h3>
-          <p>${bloco.intro}</p>
-          <ul>${bloco.itens.map((item) => `<li>${item}</li>`).join("")}</ul>
-          ${bloco.callout ? `<p class="cartilha-callout">${bloco.callout}</p>` : ""}
-        `;
-        spread.appendChild(panel);
-      });
-
-      viewer.appendChild(spread);
-    }
-  }
 
   document.addEventListener("DOMContentLoaded", () => {
     initNav();
     renderQuestionnaire();
     renderSimulator();
     renderQuickTips();
-    renderCartilha();
     loadAnswers();
 
     $("#form-questionario")?.addEventListener("submit", onQuestionnaireSubmit);

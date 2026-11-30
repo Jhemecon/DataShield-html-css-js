@@ -170,7 +170,7 @@ const SIMULATOR_SCENARIOS = [
   },
 ];
 
-/** Resumos nas orientações — conteúdo completo só na seção #cartilha */
+/** Resumos nas orientações — conteúdo completo na cartilha externa */
 const QUICK_TIPS = [
   {
     title: "Senhas",
@@ -190,100 +190,6 @@ const QUICK_TIPS = [
   },
 ];
 
-/** Conteúdo integral da cartilha — renderizado apenas em #cartilha-viewer */
-const CARTILHA_CONTENT = {
-  titulo: "Escudo Digital: Proteja Seus Dados!",
-  subtitulo:
-    "Folder informativo — Segurança da Informação. Proteja seus dados. Reconheça golpes. Previna vazamentos.",
-  destaque:
-    "Sua atenção é uma das principais defesas no mundo digital.",
-  blocos: [
-    {
-      num: "01",
-      titulo: "Prevenção diária",
-      subtitulo: "Pequenas atitudes, mais proteção",
-      intro: "Hábitos simples ajudam a evitar golpes e exposição de dados.",
-      itens: [
-        "Mantenha celular, computador, aplicativos e antivírus atualizados.",
-        "Use bloqueio de tela e não deixe dispositivos desbloqueados.",
-        "Evite acessar contas importantes em redes Wi-Fi públicas.",
-        "Compartilhe somente os dados necessários.",
-        "Confira permissões de aplicativos e remova acessos que não usa.",
-      ],
-      callout: "Pense antes de compartilhar — uma informação publicada pode circular muito além do esperado.",
-    },
-    {
-      num: "02",
-      titulo: "Atenção aos sinais",
-      subtitulo: "Como reconhecer uma tentativa de golpe",
-      intro: "Desconfie quando uma mensagem tenta fazer você agir sem pensar.",
-      itens: [
-        "Urgência: “sua conta será bloqueada agora”.",
-        "Medo: “detectamos uma compra; clique para cancelar”.",
-        "Prêmio: “você ganhou um celular; pague a taxa para receber”.",
-        "Segredo: “não conte a ninguém e faça esta transferência”.",
-        "Pedido de código: alguém solicita o código recebido por SMS ou aplicativo.",
-      ],
-      callout:
-        "Bancos e serviços legítimos não devem pedir sua senha ou código de autenticação por mensagem.",
-    },
-    {
-      num: "03",
-      titulo: "Ameaças digitais",
-      subtitulo: "O que pode ameaçar seus dados?",
-      intro: "Conheça os riscos mais comuns para identificar situações suspeitas.",
-      itens: [
-        "Phishing: mensagens e páginas falsas para roubar logins e dados.",
-        "Malware: programas que espionam, danificam ou capturam informações.",
-        "Ransomware: bloqueia arquivos e exige pagamento.",
-        "Engenharia social: manipulação para obter informações ou ações.",
-        "Roubo de conta: uso de senhas vazadas ou códigos obtidos por fraude.",
-      ],
-      callout: "Exemplo: um anexo inesperado pode instalar programa malicioso ao ser aberto.",
-    },
-    {
-      num: "04",
-      titulo: "Golpes virtuais",
-      subtitulo: "Golpes comuns na internet",
-      intro: "Veja exemplos de abordagens usadas para enganar pessoas.",
-      itens: [
-        "Falso banco: SMS/WhatsApp com compra suspeita e página falsa.",
-        "Entrega / taxa: encomenda retida e cobrança por link desconhecido.",
-        "Falso prêmio: sorteio que exige pagamento ou dados.",
-        "Clone de WhatsApp: golpista se passa por conhecido e pede dinheiro.",
-        "Boleto / Pix falso: dados alterados — confirme destinatário e canais oficiais.",
-      ],
-    },
-    {
-      num: "05",
-      titulo: "Senhas e links",
-      subtitulo: "Proteja seus acessos e navegue com cuidado",
-      intro: "Senha forte e atenção aos links reduzem o risco de invasão.",
-      itens: [
-        "Crie senhas longas e exclusivas; use gerenciador confiável.",
-        "Ative autenticação em dois fatores (2FA).",
-        "Nunca compartilhe senhas ou códigos de verificação.",
-        "Confira o endereço do site, letra por letra.",
-        "Não clique em links inesperados; acesse digitando o endereço oficial.",
-      ],
-      callout: "Na dúvida, não clique. Procure o canal oficial para confirmar.",
-    },
-    {
-      num: "06",
-      titulo: "Prevenção de vazamentos e incidentes",
-      subtitulo: "Se houver um incidente",
-      intro: "Não envie documentos, fotos ou dados pessoais a quem não precisa recebê-los.",
-      itens: [
-        "Pare a ação imediatamente.",
-        "Avise a equipe ou canal responsável (suporte, TI, instituição).",
-        "Troque senhas em dispositivo confiável.",
-        "Guarde evidências: capturas, horários, mensagens.",
-        "Revise permissões e sessões ativas nas contas afetadas.",
-      ],
-    },
-  ],
-};
-
 const RECOMMENDATIONS_BY_LEVEL = {
   baixo: [
     "Mantenha 2FA ativo e revise permissões de apps periodicamente.",
@@ -294,7 +200,7 @@ const RECOMMENDATIONS_BY_LEVEL = {
     "Priorize senhas únicas e um gerenciador de senhas.",
     "Ative 2FA em todas as contas que ainda não possuem.",
     "Revise o que compartilha em redes e grupos abertos.",
-    "Consulte a cartilha na seção dedicada para aprofundar cada tema.",
+    "Consulte a cartilha (menu Cartilha) para aprofundar cada tema.",
   ],
   alto: [
     "Troque senhas reutilizadas imediatamente (em ambiente confiável).",
