@@ -24,6 +24,26 @@
         toggle.setAttribute("aria-expanded", "false");
       });
     });
+
+    const sections = Array.from(document.querySelectorAll("main section[id]"));
+    const sectionLinks = Array.from(nav.querySelectorAll('a[href^="#"]'));
+    if ("IntersectionObserver" in window && sections.length) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            sectionLinks.forEach((link) => {
+              link.classList.toggle(
+                "is-active",
+                link.getAttribute("href") === `#${entry.target.id}`
+              );
+            });
+          });
+        },
+        { rootMargin: "-45% 0px -50% 0px" }
+      );
+      sections.forEach((section) => observer.observe(section));
+    }
   }
 
   function renderQuestionnaire() {
@@ -33,7 +53,7 @@
     QUESTIONS.forEach((q, index) => {
       const fieldset = document.createElement("fieldset");
       fieldset.className = "question-block";
-      fieldset.innerHTML = `<legend>${index + 1}. ${q.text}</legend>`;
+      fieldset.innerHTML = `<legend><span class="question-number">${String(index + 1).padStart(2, "0")}</span> ${q.text}</legend>`;
 
       q.options.forEach((opt, oi) => {
         const id = `${q.id}_${oi}`;
@@ -62,7 +82,28 @@
   }
 
   function saveAnswers(answers) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+    } catch {
+      /* navegação privada ou armazenamento indisponível: o cálculo continua em memória */
+    }
+  }
+
+  function updateProgress() {
+    const bar = $("#progress-bar");
+    const track = $("#progress-track");
+    const text = $("#progress-text");
+    if (!bar || !track || !text) return;
+
+    const total = QUESTIONS.length;
+    const answered = QUESTIONS.filter((q) =>
+      document.querySelector(`input[name="${q.id}"]:checked`)
+    ).length;
+
+    bar.style.width = `${(answered / total) * 100}%`;
+    text.textContent = `${answered} de ${total} respondidas`;
+    track.setAttribute("aria-valuenow", String(answered));
+    track.setAttribute("aria-valuemax", String(total));
   }
 
   function collectAnswers() {
@@ -84,16 +125,22 @@
 
   function scoreFromAnswers(answers) {
     const byCategory = {};
+    const categoryMax = {};
     let total = 0;
+    let max = 0;
 
     QUESTIONS.forEach((q) => {
-      const s = answers[q.id] ?? 0;
+      const s = Number(answers[q.id] ?? 0);
+      const qMax = Math.max(...q.options.map((option) => Number(option.score)));
+
       total += s;
+      max += qMax;
       byCategory[q.category] = (byCategory[q.category] || 0) + s;
+      categoryMax[q.category] = (categoryMax[q.category] || 0) + qMax;
     });
 
-    const max = QUESTIONS.length * 6;
-    const ratio = total / max;
+    // Proteção contra divisão por zero caso a base de perguntas mude.
+    const ratio = max > 0 ? total / max : 0;
 
     let level;
     if (ratio <= 0.33) level = "baixo";
@@ -102,21 +149,26 @@
 
     const labels = { baixo: "Baixo", medio: "Médio", alto: "Alto" };
 
-    return { total, max, byCategory, level, label: labels[level] };
+    return { total, max, ratio, byCategory, categoryMax, level, label: labels[level] };
   }
 
-  function buildPersonalRecommendations(answers, byCategory) {
+  function buildPersonalRecommendations(scored) {
     const list = [];
-    const sorted = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+    const sorted = Object.entries(scored.byCategory)
+      .map(([category, score]) => ({
+        category,
+        score,
+        percent: score / (scored.categoryMax[category] || 1),
+      }))
+      .sort((a, b) => b.percent - a.percent);
 
-    sorted.slice(0, 3).forEach(([cat, score]) => {
-      if (score > 0 && RECOMMENDATIONS_BY_CATEGORY[cat]) {
-        list.push(RECOMMENDATIONS_BY_CATEGORY[cat]);
+    sorted.slice(0, 3).forEach(({ category, score }) => {
+      if (score > 0 && RECOMMENDATIONS_BY_CATEGORY[category]) {
+        list.push(RECOMMENDATIONS_BY_CATEGORY[category]);
       }
     });
 
-    const { level } = scoreFromAnswers(answers);
-    RECOMMENDATIONS_BY_LEVEL[level].forEach((r) => {
+    RECOMMENDATIONS_BY_LEVEL[scored.level].forEach((r) => {
       if (!list.includes(r)) list.push(r);
     });
 
@@ -134,18 +186,38 @@
     }
   }
 
-  function renderCharts(byCategory) {
+  function showChartFallback(canvas) {
+    const holder = canvas.closest(".chart-canvas") || canvas.closest(".chart-card");
+    if (!holder || holder.querySelector(".chart-fallback")) return;
+
+    canvas.hidden = true;
+    const note = document.createElement("p");
+    note.className = "chart-fallback";
+    note.textContent =
+      "Gráfico indisponível sem internet. O nível de risco, o resumo por categoria e as recomendações continuam funcionando.";
+    holder.appendChild(note);
+  }
+
+  function renderCharts(scored) {
     destroyCharts();
 
-    const labels = Object.keys(byCategory);
-    const values = Object.values(byCategory);
-    const blue = "#1e4d8c";
-    const green = "#2d9f6f";
+    const categories = Object.keys(scored.byCategory);
+    const labels = categories;
+    const values = categories.map((category) => {
+      const maxCategory = scored.categoryMax[category] || 1;
+      return Math.round(((scored.byCategory[category] || 0) / maxCategory) * 100);
+    });
 
     const ctxBar = $("#chart-categorias");
     const ctxRadar = $("#chart-radar");
 
-    if (typeof Chart === "undefined" || !ctxBar || !ctxRadar) return;
+    if (!ctxBar || !ctxRadar) return;
+    if (typeof Chart === "undefined") {
+      showChartFallback(ctxBar);
+      showChartFallback(ctxRadar);
+      return;
+    }
+    if (!labels.length) return;
 
     chartCategorias = new Chart(ctxBar, {
       type: "bar",
@@ -153,18 +225,40 @@
         labels,
         datasets: [
           {
-            label: "Pontos de risco",
+            label: "Risco por categoria",
             data: values,
-            backgroundColor: green,
+            backgroundColor: "#2447e5",
+            hoverBackgroundColor: "#087a54",
+            borderColor: "#101828",
+            borderWidth: 1.5,
             borderRadius: 6,
+            maxBarThickness: 56,
           },
         ],
       },
       options: {
         responsive: true,
-        plugins: { legend: { display: false } },
+        maintainAspectRatio: false,
+        resizeDelay: 80,
+        animation: { duration: 400 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (context) => `${context.parsed.y}% de risco na categoria`,
+            },
+          },
+        },
         scales: {
-          y: { beginAtZero: true, ticks: { stepSize: 1 } },
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 11 }, maxRotation: 30, minRotation: 0 },
+          },
+          y: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { stepSize: 25, callback: (value) => `${value}%` },
+          },
         },
       },
     });
@@ -175,24 +269,87 @@
         labels,
         datasets: [
           {
-            label: "Perfil",
+            label: "Perfil de risco",
             data: values,
-            borderColor: blue,
-            backgroundColor: "rgba(30, 77, 140, 0.15)",
-            pointBackgroundColor: green,
+            borderColor: "#087a54",
+            backgroundColor: "rgba(8, 122, 84, 0.16)",
+            pointBackgroundColor: "#2447e5",
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 1.5,
+            pointRadius: 4,
           },
         ],
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false,
+        resizeDelay: 80,
+        animation: { duration: 400 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (context) => `${context.parsed.r}% de risco`,
+            },
+          },
+        },
         scales: {
           r: {
             beginAtZero: true,
-            ticks: { stepSize: 2 },
+            max: 100,
+            ticks: { display: false, stepSize: 25 },
+            pointLabels: { font: { size: 11 } },
+            grid: { color: "#d8d5cb" },
+            angleLines: { color: "#d8d5cb" },
           },
         },
       },
     });
+  }
+
+  function renderRiskMeter(scored) {
+    const meter = $("#risk-meter");
+    const marker = $("#risk-marker");
+    if (!meter || !marker) return;
+
+    const percent = Math.round(scored.ratio * 100);
+    const position = Math.min(98, Math.max(2, percent));
+
+    marker.style.left = `${position}%`;
+    meter.setAttribute("aria-valuenow", String(percent));
+    meter.setAttribute("aria-valuetext", `Risco ${scored.label.toLowerCase()}: ${percent}%`);
+  }
+
+  function renderBreakdown(scored) {
+    const list = $("#breakdown-categorias");
+    if (!list) return;
+
+    const rows = Object.entries(scored.byCategory)
+      .map(([category, score]) => {
+        const maxCategory = scored.categoryMax[category] || 1;
+        return {
+          category,
+          score,
+          maxCategory,
+          percent: Math.round((score / maxCategory) * 100),
+        };
+      })
+      .sort((a, b) => b.percent - a.percent);
+
+    list.innerHTML = rows
+      .map(
+        (row) => `
+          <div class="breakdown-row">
+            <div class="breakdown-label">
+              <span>${row.category}</span>
+              <span class="breakdown-value">${row.score}/${row.maxCategory} · ${row.percent}%</span>
+            </div>
+            <div class="breakdown-track" aria-hidden="true">
+              <span style="width: ${row.percent}%"></span>
+            </div>
+          </div>`
+      )
+      .join("");
   }
 
   function computeAndShowPanel() {
@@ -213,7 +370,7 @@
     }
 
     const scored = scoreFromAnswers(answers);
-    const recs = buildPersonalRecommendations(answers, scored.byCategory);
+    const recs = buildPersonalRecommendations(scored);
 
     if (empty) {
       empty.hidden = true;
@@ -239,7 +396,9 @@
       recEl.innerHTML = `<h3>Recomendações personalizadas</h3><ul>${recs.map((r) => `<li>${r}</li>`).join("")}</ul>`;
     }
 
-    renderCharts(scored.byCategory);
+    renderRiskMeter(scored);
+    renderBreakdown(scored);
+    renderCharts(scored);
     return { answers, scored, recs };
   }
 
@@ -257,6 +416,7 @@
 
   function onQuestionnaireReset() {
     localStorage.removeItem(STORAGE_KEY);
+    requestAnimationFrame(updateProgress);
     destroyCharts();
     const empty = $("#painel-vazio");
     const content = $("#painel-conteudo");
@@ -277,8 +437,8 @@
       return;
     }
 
-    const { scored, recs } = scoreFromAnswers(answers);
-    const full = buildPersonalRecommendations(answers, scored.byCategory);
+    const scored = scoreFromAnswers(answers);
+    const full = buildPersonalRecommendations(scored);
 
     const jspdf = window.jspdf?.jsPDF;
     if (!jspdf) {
@@ -333,24 +493,41 @@
   }
 
   function renderSimulator() {
-    const tabs = $("#sim-cenarios");
+    const dots = $("#sim-cenarios");
     const panel = $("#sim-panel");
-    if (!tabs || !panel) return;
+    const prev = $("#sim-prev");
+    const next = $("#sim-next");
+    const counter = $("#sim-counter");
+    const carousel = $("#sim-carousel");
+    const viewport = $("#sim-viewport");
+    if (!dots || !panel) return;
 
+    const total = SIMULATOR_SCENARIOS.length;
+    const answered = new Set();
     let active = 0;
 
-    function showScenario(index) {
-      active = index;
-      const scenario = SIMULATOR_SCENARIOS[index];
-      tabs.querySelectorAll(".sim-tab").forEach((btn, i) => {
-        btn.setAttribute("aria-selected", i === index ? "true" : "false");
+    function updateDots() {
+      dots.querySelectorAll(".sim-dot").forEach((dot, i) => {
+        dot.setAttribute("aria-selected", i === active ? "true" : "false");
+        dot.tabIndex = i === active ? 0 : -1;
+        dot.classList.toggle("is-answered", answered.has(i));
       });
+    }
+
+    function showScenario(index) {
+      active = (index + total) % total;
+      const scenario = SIMULATOR_SCENARIOS[active];
+
+      updateDots();
+      if (counter) counter.textContent = `Cenário ${active + 1} de ${total}`;
+      panel.setAttribute("aria-labelledby", `sim-dot-${active}`);
 
       panel.innerHTML = `
+        <p class="sim-scenario-kicker">Cenário ${String(active + 1).padStart(2, "0")}</p>
         <h3>${scenario.title}</h3>
         <p>${scenario.story}</p>
         <div class="sim-choices" id="sim-choices"></div>
-        <div id="sim-feedback" class="sim-feedback" hidden></div>
+        <div id="sim-feedback" class="sim-feedback" role="status" hidden></div>
       `;
 
       const choicesEl = $("#sim-choices", panel);
@@ -362,24 +539,76 @@
         btn.className = "sim-choice";
         btn.textContent = choice.text;
         btn.addEventListener("click", () => {
+          choicesEl.querySelectorAll(".sim-choice").forEach((item) => {
+            item.classList.remove("is-selected");
+            item.removeAttribute("aria-pressed");
+          });
+          btn.classList.add("is-selected");
+          btn.setAttribute("aria-pressed", "true");
+
+          answered.add(active);
+          updateDots();
+
           feedbackEl.hidden = false;
           feedbackEl.className = `sim-feedback ${choice.correct ? "sim-feedback--ok" : "sim-feedback--bad"}`;
-          feedbackEl.textContent = choice.feedback;
+          feedbackEl.innerHTML = `<strong>${choice.correct ? "Boa escolha!" : "Atenção:"}</strong> ${choice.feedback}`;
         });
         choicesEl.appendChild(btn);
       });
     }
 
-    SIMULATOR_SCENARIOS.forEach((sc, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "sim-tab";
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", i === 0 ? "true" : "false");
-      btn.textContent = sc.title;
-      btn.addEventListener("click", () => showScenario(i));
-      tabs.appendChild(btn);
+    SIMULATOR_SCENARIOS.forEach((scenario, i) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "sim-dot";
+      dot.id = `sim-dot-${i}`;
+      dot.setAttribute("role", "tab");
+      dot.setAttribute("aria-controls", "sim-panel");
+      dot.setAttribute("aria-selected", i === 0 ? "true" : "false");
+      dot.setAttribute("aria-label", `Cenário ${i + 1}: ${scenario.title}`);
+      dot.title = scenario.title;
+      dot.textContent = String(i + 1).padStart(2, "0");
+      dot.addEventListener("click", () => showScenario(i));
+      dots.appendChild(dot);
     });
+
+    prev?.addEventListener("click", () => showScenario(active - 1));
+    next?.addEventListener("click", () => showScenario(active + 1));
+
+    carousel?.addEventListener("keydown", (event) => {
+      const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+      if (!keys.includes(event.key)) return;
+      if (event.target.closest("input, textarea, select")) return;
+      event.preventDefault();
+
+      if (event.key === "ArrowRight") showScenario(active + 1);
+      if (event.key === "ArrowLeft") showScenario(active - 1);
+      if (event.key === "Home") showScenario(0);
+      if (event.key === "End") showScenario(total - 1);
+
+      if (event.target.classList.contains("sim-dot")) {
+        dots.querySelectorAll(".sim-dot")[active]?.focus();
+      }
+    });
+
+    // Swipe horizontal no painel (mobile).
+    let touchStartX = 0;
+    viewport?.addEventListener(
+      "touchstart",
+      (event) => {
+        touchStartX = event.changedTouches[0].clientX;
+      },
+      { passive: true }
+    );
+    viewport?.addEventListener(
+      "touchend",
+      (event) => {
+        const delta = event.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(delta) < 50) return;
+        showScenario(active + (delta < 0 ? 1 : -1));
+      },
+      { passive: true }
+    );
 
     showScenario(0);
   }
@@ -388,11 +617,107 @@
     const grid = $("#orientacoes-grid");
     if (!grid) return;
 
-    QUICK_TIPS.forEach((tip) => {
-      const card = document.createElement("article");
-      card.className = "tip-card";
-      card.innerHTML = `<h3>${tip.title}</h3><p>${tip.text}</p>`;
+    const dialog = $("#tip-dialog");
+    const kicker = $("#tip-dialog-kicker");
+    const counter = $("#tip-dialog-counter");
+    const title = $("#tip-dialog-title");
+    const list = $("#tip-dialog-list");
+    const closeBtn = $("#tip-dialog-close");
+    const prevBtn = $("#tip-dialog-prev");
+    const nextBtn = $("#tip-dialog-next");
+    const total = QUICK_TIPS.length;
+    const pad = (value) => String(value).padStart(2, "0");
+
+    let current = 0;
+    let lastTrigger = null;
+
+    function fillTip(index) {
+      current = (index + total) % total;
+      const tip = QUICK_TIPS[current];
+      if (kicker) kicker.textContent = `pratica_${pad(current + 1)}.md`;
+      if (counter) counter.textContent = `${pad(current + 1)} / ${pad(total)}`;
+      if (title) title.textContent = tip.title;
+      if (list) {
+        list.innerHTML = tip.details.map((item) => `<li>${item}</li>`).join("");
+      }
+    }
+
+    function openTip(index, trigger) {
+      if (!dialog) return;
+      lastTrigger = trigger || null;
+      fillTip(index);
+
+      if (!dialog.open) {
+        if (typeof dialog.showModal === "function") {
+          dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+      }
+      document.body.classList.add("modal-open");
+      closeBtn?.focus();
+    }
+
+    function closeTip() {
+      if (!dialog) return;
+      if (typeof dialog.close === "function" && dialog.open) {
+        dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+        document.body.classList.remove("modal-open");
+        lastTrigger?.focus();
+      }
+    }
+
+    QUICK_TIPS.forEach((tip, index) => {
+      const slot = pad(index + 1);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "tip-window";
+      card.setAttribute("aria-haspopup", "dialog");
+      card.setAttribute("aria-controls", "tip-dialog");
+      card.setAttribute("aria-label", `Abrir janela: ${tip.title}`);
+      card.innerHTML = `
+        <span class="tip-window__bar" aria-hidden="true">
+          <span class="window-dots"><i></i><i></i><i></i></span>
+          <span class="window-title">pratica_${slot}.md</span>
+          <span class="tip-window__open">↗</span>
+        </span>
+        <span class="tip-window__body">
+          <span class="tip-window__index" aria-hidden="true">${slot}</span>
+          <span class="tip-window__title">${tip.title}</span>
+          <span class="tip-window__summary">${tip.summary}</span>
+          <span class="tip-window__cta">Abrir janela <span aria-hidden="true">→</span></span>
+        </span>
+      `;
+      card.addEventListener("click", () => openTip(index, card));
       grid.appendChild(card);
+    });
+
+    if (!dialog) return;
+
+    closeBtn?.addEventListener("click", closeTip);
+    prevBtn?.addEventListener("click", () => fillTip(current - 1));
+    nextBtn?.addEventListener("click", () => fillTip(current + 1));
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) closeTip();
+    });
+
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        fillTip(current + 1);
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        fillTip(current - 1);
+      }
+    });
+
+    dialog.addEventListener("close", () => {
+      document.body.classList.remove("modal-open");
+      lastTrigger?.focus();
     });
   }
 
@@ -403,9 +728,11 @@
     renderSimulator();
     renderQuickTips();
     loadAnswers();
+    updateProgress();
 
     $("#form-questionario")?.addEventListener("submit", onQuestionnaireSubmit);
     $("#form-questionario")?.addEventListener("reset", onQuestionnaireReset);
+    $("#form-questionario")?.addEventListener("change", updateProgress);
     $("#btn-exportar-pdf")?.addEventListener("click", exportPdf);
   });
 })();

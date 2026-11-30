@@ -1,8 +1,7 @@
 # DataShield — Detector Educativo de Riscos à Privacidade
 
-> **Rascunho genérico:** este README descreve o projeto em nível acadêmico. A equipe deve revisar e ajustar textos, prints e links antes da apresentação.
+Site educativo para avaliação anônima de hábitos digitais, painel de risco, simulador de incidentes e orientações resumidas, com **link para a cartilha digital** (*Escudo Digital: Proteja Seus Dados!*).
 
-Site educativo para avaliação anônima de hábitos digitais, painel de risco, simulador de incidentes, orientações resumidas e **cartilha digital em seção própria** (*Escudo Digital: Proteja Seus Dados!*).  
 Fundamentação legal de referência: **LGPD**, Arts. 6º, 46 a 50.
 
 **Integrantes:** David Neves, Samia Albuquerque, Jhemerson Conde, Heitor Sales, Joao Paulo, John.
@@ -14,7 +13,7 @@ Fundamentação legal de referência: **LGPD**, Arts. 6º, 46 a 50.
 | Produto | Descrição |
 |--------|-----------|
 | **Site interativo** | Questionário, pontuação (baixo/médio/alto), gráficos, simulador, recomendações e exportação de relatório em PDF (somente resultado da avaliação). |
-| **Cartilha digital** | Conteúdo informativo completo apenas na seção **Cartilha**; não duplicado nas demais seções. Material de apoio: `scr/doc/folder_informativo_seguranca_digital_triptico.pptx`. |
+| **Cartilha digital** | Material completo *Escudo Digital* em link externo, acessível pela navegação e pelas orientações. Material de apoio: `scr/doc/folder_informativo_seguranca_digital_triptico.pptx`. |
 
 O sistema **não solicita senhas reais** e mantém respostas do questionário apenas no navegador (`localStorage`), sem envio a servidor.
 
@@ -45,12 +44,12 @@ flowchart LR
 
 | Aspecto | Decisão |
 |--------|---------|
-| **Frontend** | Página única com âncoras (`#inicio`, `#questionario`, `#painel`, `#simulador`, `#orientacoes`, `#cartilha`). |
+| **Frontend** | Página única com âncoras (`#inicio`, `#questionario`, `#painel`, `#simulador`, `#orientacoes`). |
 | **Backend / API** | **Não utilizado.** Não existem pastas `app/api`, `routes`, `server` ou equivalentes. |
 | **Banco de dados** | **Não utilizado.** Sem Postgres, SQLite, Firebase etc. nas dependências. |
 | **Estado** | Respostas do questionário em `localStorage` (chave `datashield_answers_v1`). |
 | **Gráficos / PDF** | Chart.js e jsPDF carregados por CDN no `index.html` (requer internet na primeira carga). |
-| **Cartilha** | Conteúdo renderizado a partir de `js/data.js` (`CARTILHA_CONTENT`); arquivo PPTX disponível para download em `scr/doc/`. |
+| **Cartilha** | Link externo para o material *Escudo Digital* disponível na navegação e nas orientações; arquivo PPTX de apoio em `scr/doc/`. |
 
 ### Por que não há API nem banco?
 
@@ -66,9 +65,9 @@ O layout **não** segue frameworks como Next.js ou Express; é um projeto front-
 DataShield-html-css-js/
 ├── index.html          # Página principal e navegação por seções
 ├── css/
-│   └── styles.css      # Estilos (paleta ~60% branco, 30% azul, 10% verde)
+│   └── styles.css      # Estilos (paleta azul primário, verde e branco)
 ├── js/
-│   ├── data.js         # Perguntas, simulador, cartilha, textos de apoio
+│   ├── data.js         # Perguntas, cenários do simulador e boas práticas
 │   └── app.js          # Questionário, painel, charts, simulador, PDF
 ├── scr/
 │   └── doc/
@@ -84,9 +83,11 @@ DataShield-html-css-js/
 - **HTML5**, **CSS3**, **JavaScript** (vanilla, sem build obrigatório)
 - **Chart.js** (gráficos no painel)
 - **jsPDF** (relatório educativo de risco em PDF)
-- **Google Fonts** — DM Sans
+- **Google Fonts** — Space Grotesk e DM Sans
 
 Não há `package.json`, Docker nem pipeline CI no repositório nesta versão.
+
+> **Referência visual:** estrutura inspirada em [PostHog](https://posthog.com/?utm_source=tailwindcss) — cards, blocos de terminal e seções numeradas — com paleta própria em **azul (primário), verde e branco** e padrões de interface consultados na documentação do [Tailwind CSS](https://tailwindcss.com/docs). **Nenhum script de analytics da referência é carregado**: o front permanece 100% estático, sem coleta de dados e sem servidor.
 
 ---
 
@@ -105,10 +106,10 @@ Não há `package.json`, Docker nem pipeline CI no repositório nesta versão.
 |-------|--------|
 | Início | Apresentação, LGPD, integrantes |
 | Questionário | Avaliação de hábitos (8 perguntas) |
-| Painel | Nível de risco, gráficos, recomendações personalizadas |
-| Simulador | Cenários educativos (phishing, Wi-Fi, anexo, incidente) |
-| Orientações | Resumos; detalhes na cartilha |
-| Cartilha | Conteúdo integral *Escudo Digital* + download do PPTX |
+| Painel | Nível de risco, medidor, risco por categoria, gráficos e recomendações personalizadas |
+| Simulador | 8 cenários educativos em carrossel (phishing, Wi-Fi, PIX, incidentes etc.) |
+| Orientações | Boas práticas em janelas modais, com resumo e passo a passo |
+| Cartilha | Link externo para o material *Escudo Digital* (sem seção duplicada no site) |
 
 ---
 

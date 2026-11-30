@@ -7,7 +7,7 @@
   <meta name="description" content="Avalie seus hábitos digitais, simule incidentes e receba recomendações de segurança. Fundamentação: LGPD (Arts. 6º, 46 a 50)." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js" defer></script>
@@ -20,11 +20,11 @@
   <header class="site-header">
     <div class="header-inner">
       <a href="#inicio" class="brand">
-        <span class="brand-icon" aria-hidden="true">◆</span>
+        <span class="brand-icon" aria-hidden="true">✳</span>
         <span class="brand-text">DataShield</span>
       </a>
       <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-principal">
-        Menu
+        Menu <span aria-hidden="true">☰</span>
       </button>
       <nav id="nav-principal" class="site-nav" aria-label="Principal">
         <a href="#inicio">Início</a>
@@ -32,49 +32,103 @@
         <a href="#painel">Painel</a>
         <a href="#simulador">Simulador</a>
         <a href="#orientacoes">Orientações</a>
-        <a href="https://readdy.cc/preview/eec13dd1-3981-4441-b69f-6dec4d748be2/16357044/" class="nav-cartilha" target="_blank" rel="noopener noreferrer">Cartilha</a>
+        <a href="https://readdy.cc/preview/eec13dd1-3981-4441-b69f-6dec4d748be2/16357044/" class="nav-cartilha" target="_blank" rel="noopener noreferrer">Cartilha ↗</a>
       </nav>
     </div>
   </header>
 
   <main id="conteudo">
     <section id="inicio" class="section hero">
-      <div class="container">
-        <p class="eyebrow">PROJETO 02 · Segurança da Informação · LGPD</p>
-        <h1>Detector educativo de riscos à privacidade</h1>
-        <p class="lead">
-          Avalie seus hábitos digitais de forma <strong>anônima</strong>, sem pedir senhas reais.
-          Identifique comportamentos que aumentam o risco de exposição indevida de dados pessoais
-          (Arts. 6º, 46 a 50 da LGPD).
-        </p>
-        <div class="hero-actions">
-          <a href="#questionario" class="btn btn-primary">Começar avaliação</a>
-          <a href="https://readdy.cc/preview/eec13dd1-3981-4441-b69f-6dec4d748be2/16357044/" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">Abrir cartilha digital</a>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> PROJETO 02 · SEGURANÇA DA INFORMAÇÃO · LGPD</p>
+          <h1>Privacidade sem <span class="marker">mistério.</span></h1>
+          <p class="lead">
+            Avalie seus hábitos digitais de forma <strong>anônima</strong>, sem pedir senhas reais.
+            Identifique comportamentos que aumentam o risco de exposição indevida de dados pessoais
+            (Arts. 6º, 46 a 50 da LGPD).
+          </p>
+          <div class="hero-actions">
+            <a href="#questionario" class="btn btn-primary">Começar avaliação <span aria-hidden="true">→</span></a>
+            <a href="https://readdy.cc/preview/eec13dd1-3981-4441-b69f-6dec4d748be2/16357044/" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">Abrir cartilha digital ↗</a>
+          </div>
+          <p class="hero-status"><span class="status-dot" aria-hidden="true"></span> Sem cadastro · 8 perguntas · resultado imediato</p>
+          <div class="privacy-terminal">
+            <div class="terminal-bar" aria-hidden="true">
+              <span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span>
+              <span class="terminal-title">privacidade.log</span>
+              <span class="terminal-badge">100% local</span>
+            </div>
+            <pre><code><span class="term-cmd">$</span> quem recebe suas respostas?
+<span class="term-ok">&gt; ninguém. tudo fica no seu navegador.</span>
+<span class="term-cmd">$</span> senhas reais?
+<span class="term-ok">&gt; nunca pedimos. ✓</span></code></pre>
+          </div>
         </div>
+
         <aside class="team-card" aria-labelledby="equipe-titulo">
-          <h2 id="equipe-titulo">Integrantes</h2>
-          <ul class="team-list">
-            <li>David Neves</li>
-            <li>Samia Albuquerque</li>
-            <li>Jhemerson Conde</li>
-            <li>Heitor Sales</li>
-            <li>Joao Paulo</li>
-            <li>John</li>
-          </ul>
+          <div class="window-bar window-bar--paper" aria-hidden="true">
+            <span class="window-dots"><i></i><i></i><i></i></span>
+            <span class="window-title">equipe.txt</span>
+            <span class="sticker">✳</span>
+          </div>
+          <div class="team-card__body">
+            <p class="team-kicker">Quem fez</p>
+            <h2 id="equipe-titulo">Integrantes</h2>
+            <ul class="team-list">
+              <li>David Neves</li>
+              <li>Sâmia</li>
+              <li>Jhemeson Conde</li>
+              <li>Heitor Sales</li>
+              <li>João Paulo</li>
+              <li>Carlos Johnatan</li>
+            </ul>
+            <p class="team-note">PROJETO 02 · SEGURANÇA DA INFORMAÇÃO</p>
+          </div>
         </aside>
+      </div>
+
+      <div class="container">
+        <ol class="steps" aria-label="Como funciona">
+          <li>
+            <span class="step-num" aria-hidden="true">01</span>
+            <p class="step-title">Responda</p>
+            <p>8 perguntas rápidas sobre seus hábitos digitais.</p>
+          </li>
+          <li>
+            <span class="step-num" aria-hidden="true">02</span>
+            <p class="step-title">Visualize</p>
+            <p>Painel com nível de risco, gráficos e recomendações.</p>
+          </li>
+          <li>
+            <span class="step-num" aria-hidden="true">03</span>
+            <p class="step-title">Aprenda</p>
+            <p>Simule incidentes e exporte seu relatório educativo.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
     <section id="questionario" class="section" aria-labelledby="q-title">
       <div class="container">
+        <p class="section-index" aria-hidden="true">01 / AVALIAÇÃO</p>
         <h2 id="q-title">Questionário de hábitos digitais</h2>
         <p class="section-intro">
           Responda com honestidade. Os dados ficam apenas no seu navegador e não são enviados a servidores.
         </p>
         <form id="form-questionario" class="questionnaire" novalidate>
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span id="progress-text">0 de 8 respondidas</span>
+              <span class="progress-note">anônimo · 100% local</span>
+            </div>
+            <div id="progress-track" class="progress-track" role="progressbar" aria-label="Progresso do questionário" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+              <div id="progress-bar" class="progress-bar"></div>
+            </div>
+          </div>
           <div id="perguntas-container"></div>
           <div class="form-footer">
-            <button type="submit" class="btn btn-primary">Calcular risco</button>
+            <button type="submit" class="btn btn-primary">Calcular risco <span aria-hidden="true">→</span></button>
             <button type="reset" class="btn btn-ghost" id="btn-limpar">Limpar respostas</button>
           </div>
         </form>
@@ -83,12 +137,14 @@
 
     <section id="painel" class="section section-alt" aria-labelledby="painel-title">
       <div class="container">
+        <p class="section-index" aria-hidden="true">02 / RESULTADO</p>
         <h2 id="painel-title">Painel de risco</h2>
         <p class="section-intro">Indicadores visuais com base nas suas respostas mais recentes.</p>
 
         <div id="painel-vazio" class="empty-state">
-          <p>Complete o questionário para ver gráficos e o nível de risco.</p>
-          <a href="#questionario" class="btn btn-primary">Ir ao questionário</a>
+          <p>Ainda não há dados por aqui.</p>
+          <p class="empty-hint">Complete o questionário para ver gráficos e o nível de risco.</p>
+          <a href="#questionario" class="btn btn-primary">Ir ao questionário <span aria-hidden="true">→</span></a>
         </div>
 
         <div id="painel-conteudo" class="painel-grid hidden" hidden>
@@ -96,42 +152,114 @@
             <p class="score-label">Nível de risco</p>
             <p id="nivel-risco" class="score-value" role="status">—</p>
             <p id="pontuacao-total" class="score-meta"></p>
+            <div class="risk-meter-wrap">
+              <div id="risk-meter" class="risk-meter" role="meter" aria-label="Intensidade do risco" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span class="risk-zone risk-zone--low"></span>
+                <span class="risk-zone risk-zone--mid"></span>
+                <span class="risk-zone risk-zone--high"></span>
+                <span id="risk-marker" class="risk-marker" aria-hidden="true"></span>
+              </div>
+              <div class="risk-scale" aria-hidden="true">
+                <span>Baixo</span>
+                <span>Médio</span>
+                <span>Alto</span>
+              </div>
+            </div>
           </div>
-          <div class="chart-card">
-            <canvas id="chart-categorias" aria-label="Pontuação por categoria"></canvas>
+          <div class="breakdown-card">
+            <h3>Risco por categoria</h3>
+            <p class="breakdown-intro">Onde seus hábitos pedem mais atenção.</p>
+            <div id="breakdown-categorias" class="breakdown-list"></div>
           </div>
-          <div class="chart-card chart-card--wide">
-            <canvas id="chart-radar" aria-label="Perfil de risco"></canvas>
-          </div>
+          <article class="chart-card">
+            <div class="chart-card__head">
+              <span class="chart-kicker">01 / categorias</span>
+              <h3>Risco por categoria</h3>
+            </div>
+            <div class="chart-canvas">
+              <canvas id="chart-categorias" aria-label="Pontuação por categoria"></canvas>
+            </div>
+          </article>
+          <article class="chart-card chart-card--wide">
+            <div class="chart-card__head">
+              <span class="chart-kicker">02 / perfil</span>
+              <h3>Radar de exposição</h3>
+            </div>
+            <div class="chart-canvas">
+              <canvas id="chart-radar" aria-label="Perfil de risco"></canvas>
+            </div>
+          </article>
           <div class="recommendations-card" id="recomendacoes-painel"></div>
           <div class="report-actions">
-            <button type="button" class="btn btn-accent" id="btn-exportar-pdf">
-              Exportar relatório educativo (PDF)
-            </button>
+            <button type="button" class="btn btn-accent" id="btn-exportar-pdf">Exportar relatório educativo (PDF) ↓</button>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="simulador" class="section" aria-labelledby="sim-title">
+    <section id="simulador" class="section section-dark" aria-labelledby="sim-title">
       <div class="container">
+        <p class="section-index" aria-hidden="true">03 / SIMULAÇÃO</p>
         <h2 id="sim-title">Simulador educativo de incidentes</h2>
         <p class="section-intro">Escolha um cenário e decida o que faria. Não há punição — o objetivo é aprender.</p>
-        <div class="sim-layout">
-          <div class="sim-scenarios" id="sim-cenarios" role="tablist" aria-label="Cenários"></div>
-          <div class="sim-panel" id="sim-panel" role="tabpanel"></div>
+        <div class="sim-carousel" id="sim-carousel">
+          <div class="sim-window">
+            <div class="window-bar window-bar--dark" aria-hidden="true">
+              <span class="window-dots"><i></i><i></i><i></i></span>
+              <span class="window-title">simulador_de_incidentes.exe</span>
+              <span class="window-tag">modo seguro</span>
+            </div>
+            <div class="sim-window__body">
+              <div class="sim-carousel-head">
+                <p class="sim-counter" id="sim-counter" aria-live="polite">Cenário 1 de 8</p>
+                <div class="sim-arrows">
+                  <button type="button" class="sim-arrow" id="sim-prev" aria-label="Cenário anterior">←</button>
+                  <button type="button" class="sim-arrow" id="sim-next" aria-label="Próximo cenário">→</button>
+                </div>
+              </div>
+              <div class="sim-dots" id="sim-cenarios" role="tablist" aria-label="Cenários"></div>
+              <div class="sim-viewport" id="sim-viewport">
+                <div class="sim-panel" id="sim-panel" role="tabpanel" aria-live="polite"></div>
+              </div>
+              <p class="sim-swipe-hint" aria-hidden="true">Arraste para o lado ou use ← →</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <section id="orientacoes" class="section section-alt" aria-labelledby="orient-title">
       <div class="container">
+        <p class="section-index" aria-hidden="true">04 / ORIENTAÇÕES</p>
         <h2 id="orient-title">Boas práticas rápidas</h2>
         <p class="section-intro">
-          Visão geral para o dia a dia. Material detalhado:
-          <a href="https://readdy.cc/preview/eec13dd1-3981-4441-b69f-6dec4d748be2/16357044/" target="_blank" rel="noopener noreferrer">Escudo Digital — cartilha</a>.
+          Abra uma janela para ver o passo a passo. Material detalhado:
+          <a href="https://readdy.cc/preview/eec13dd1-3981-4441-b69f-6dec4d748be2/16357044/" target="_blank" rel="noopener noreferrer">Escudo Digital — cartilha ↗</a>.
         </p>
+        <p class="tips-note"><span aria-hidden="true">▸</span> 7 janelas · clique para abrir</p>
         <div class="tips-grid" id="orientacoes-grid"></div>
+
+        <dialog id="tip-dialog" class="practice-dialog" aria-labelledby="tip-dialog-title">
+          <div class="practice-window">
+            <div class="window-bar window-bar--dark">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-title" id="tip-dialog-kicker">pratica_01.md</span>
+              <button type="button" class="window-close" id="tip-dialog-close" aria-label="Fechar janela">×</button>
+            </div>
+            <div class="practice-window__body">
+              <p class="practice-counter" id="tip-dialog-counter">01 / 07</p>
+              <h2 id="tip-dialog-title"></h2>
+              <ul class="practice-list" id="tip-dialog-list"></ul>
+              <div class="practice-window__footer">
+                <a class="practice-link" href="https://readdy.cc/preview/eec13dd1-3981-4441-b69f-6dec4d748be2/16357044/" target="_blank" rel="noopener noreferrer">Aprofundar na cartilha ↗</a>
+                <div class="practice-nav">
+                  <button type="button" class="btn btn-ghost btn-small" id="tip-dialog-prev">← Anterior</button>
+                  <button type="button" class="btn btn-primary btn-small" id="tip-dialog-next">Próxima →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </dialog>
       </div>
     </section>
 
