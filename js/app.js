@@ -430,6 +430,137 @@
     }
   }
 
+  const PDF_LAYOUT = { pageWidth: 210, pageHeight: 297, margin: 15 };
+  const PDF_CONTENT_WIDTH = PDF_LAYOUT.pageWidth - PDF_LAYOUT.margin * 2;
+
+  const RISK_PALETTE = {
+    baixo: { main: [8, 122, 84] },
+    medio: { main: [180, 83, 9] },
+    alto: { main: [180, 35, 24] },
+  };
+
+  const RISK_INTERPRETATION = {
+    baixo:
+      "Seus hábitos atuais indicam exposição baixa. Mantenha as atualizações em dia, revise permissões periodicamente e continue desconfiando de links inesperados.",
+    medio:
+      "Há pontos de atenção. Ajustes em senhas, verificação em duas etapas e cuidado com links reduzem bastante a exposição.",
+    alto:
+      "A combinação de hábitos indica exposição elevada. Priorize senhas únicas, 2FA nas contas principais e desconfie de links e anexos inesperados.",
+  };
+
+  function getChartImage(chart) {
+    if (!chart) return null;
+    try {
+      chart.update("none");
+
+      // Converte o canvas (fundo transparente) em JPEG sobre fundo branco:
+      // pesa muito menos no PDF do que o PNG com canal alfa.
+      const source = chart.canvas;
+      if (source && typeof document.createElement === "function") {
+        const canvas = document.createElement("canvas");
+        canvas.width = source.width;
+        canvas.height = source.height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(source, 0, 0);
+          return canvas.toDataURL("image/jpeg", 0.95);
+        }
+      }
+
+      return typeof chart.toBase64Image === "function"
+        ? chart.toBase64Image("image/png", 1)
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function pdfContentTop(doc, y, needed) {
+    if (y + needed <= PDF_LAYOUT.pageHeight - 24) return y;
+    doc.addPage();
+    return 26;
+  }
+
+  function pdfSectionTitle(doc, title, y) {
+    y = pdfContentTop(doc, y, 14);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(16, 24, 40);
+    doc.text(title, PDF_LAYOUT.margin, y);
+    doc.setDrawColor(36, 71, 229);
+    doc.setLineWidth(0.9);
+    doc.line(PDF_LAYOUT.margin, y + 2, PDF_LAYOUT.margin + 16, y + 2);
+    return y + 9;
+  }
+
+  function pdfAddImage(doc, dataUrl, y, maxHeight) {
+    let props;
+    try {
+      props = doc.getImageProperties(dataUrl);
+    } catch {
+      return y;
+    }
+
+    let drawWidth = PDF_CONTENT_WIDTH;
+    let drawHeight = (drawWidth * props.height) / props.width;
+    if (drawHeight > maxHeight) {
+      drawHeight = maxHeight;
+      drawWidth = (drawHeight * props.width) / props.height;
+    }
+
+    y = pdfContentTop(doc, y, drawHeight + 2);
+    doc.addImage(
+      dataUrl,
+      dataUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG",
+      PDF_LAYOUT.margin + (PDF_CONTENT_WIDTH - drawWidth) / 2,
+      y,
+      drawWidth,
+      drawHeight
+    );
+    return y + drawHeight + 3;
+  }
+
+  function pdfFooter(doc) {
+    const pages = doc.getNumberOfPages();
+
+    for (let page = 1; page <= pages; page += 1) {
+      doc.setPage(page);
+      doc.setDrawColor(216, 213, 203);
+      doc.setLineWidth(0.3);
+
+      if (page > 1) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.setTextColor(16, 24, 40);
+        doc.text("DataShield — Relatório educativo de risco", PDF_LAYOUT.margin, 11);
+        doc.line(PDF_LAYOUT.margin, 14, PDF_LAYOUT.pageWidth - PDF_LAYOUT.margin, 14);
+      }
+
+      doc.line(
+        PDF_LAYOUT.margin,
+        PDF_LAYOUT.pageHeight - 15,
+        PDF_LAYOUT.pageWidth - PDF_LAYOUT.margin,
+        PDF_LAYOUT.pageHeight - 15
+      );
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(110, 110, 110);
+      doc.text(
+        "Relatório educativo · LGPD Arts. 6º, 46 a 50 · gerado localmente, sem envio de dados",
+        PDF_LAYOUT.margin,
+        PDF_LAYOUT.pageHeight - 10
+      );
+      doc.text(
+        `Página ${page} de ${pages}`,
+        PDF_LAYOUT.pageWidth - PDF_LAYOUT.margin,
+        PDF_LAYOUT.pageHeight - 10,
+        { align: "right" }
+      );
+    }
+  }
+
   function exportPdf() {
     const answers = collectAnswers();
     if (!answers) {
@@ -438,7 +569,9 @@
     }
 
     const scored = scoreFromAnswers(answers);
-    const full = buildPersonalRecommendations(scored);
+    const recs = buildPersonalRecommendations(scored);
+    const palette = RISK_PALETTE[scored.level] || RISK_PALETTE.medio;
+    const percent = Math.round(scored.ratio * 100);
 
     const jspdf = window.jspdf?.jsPDF;
     if (!jspdf) {
@@ -446,49 +579,230 @@
       return;
     }
 
+    if ((!chartCategorias || !chartRadar) && typeof Chart !== "undefined") {
+      renderCharts(scored);
+    }
+
     const doc = new jspdf();
-    const margin = 14;
-    let y = 20;
+    const margin = PDF_LAYOUT.margin;
 
-    doc.setFontSize(16);
-    doc.text("DataShield — Relatório educativo de risco", margin, y);
-    y += 10;
-    doc.setFontSize(11);
-    doc.text(`Nível: ${scored.label} | Pontuação: ${scored.total}/${scored.max}`, margin, y);
-    y += 8;
-    doc.text("Respostas anônimas — não inclui senhas reais.", margin, y);
-    y += 12;
-
-    doc.setFontSize(12);
-    doc.text("Recomendações:", margin, y);
-    y += 7;
+    // Cabeçalho
+    doc.setFillColor(16, 24, 40);
+    doc.rect(0, 0, PDF_LAYOUT.pageWidth, 34, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.text("DataShield", margin, 15);
+    doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
-
-    full.forEach((line) => {
-      const wrapped = doc.splitTextToSize(`• ${line}`, 180);
-      wrapped.forEach((w) => {
-        if (y > 270) {
-          doc.addPage();
-          y = 20;
-        }
-        doc.text(w, margin, y);
-        y += 5;
-      });
-      y += 2;
+    doc.setTextColor(203, 213, 225);
+    doc.text("Relatório educativo de risco à privacidade", margin, 22);
+    doc.setFontSize(8);
+    doc.text("LGPD · segurança da informação", PDF_LAYOUT.pageWidth - margin, 22, {
+      align: "right",
     });
 
-    y += 6;
-    if (y > 250) {
-      doc.addPage();
-      y = 20;
-    }
+    let y = 43;
+    const generated = new Date().toLocaleString("pt-BR", {
+      dateStyle: "long",
+      timeStyle: "short",
+    });
+    doc.setTextColor(110, 110, 110);
     doc.setFontSize(9);
+    doc.text(`Gerado em ${generated}`, margin, y);
+    y += 5;
     doc.text(
-      "Fundamentação: LGPD Arts. 6º, 46 a 50. Cartilha completa: seção Cartilha do site.",
+      "Avaliação anônima · 8 perguntas · dados processados apenas no navegador.",
       margin,
       y
     );
+    y += 11;
 
+    // Resultado geral
+    y = pdfSectionTitle(doc, "Resultado geral", y);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.setTextColor(...palette.main);
+    doc.text(`Risco ${scored.label.toLowerCase()}`, margin, y);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(110, 110, 110);
+    doc.text(
+      `${scored.total} de ${scored.max} pontos · ${percent}% do máximo`,
+      PDF_LAYOUT.pageWidth - margin,
+      y,
+      { align: "right" }
+    );
+    y += 6;
+
+    // Medidor de risco
+    const barY = y;
+    const barH = 6;
+    const lowW = PDF_CONTENT_WIDTH * 0.33;
+    const midW = PDF_CONTENT_WIDTH * 0.33;
+    const highW = PDF_CONTENT_WIDTH - lowW - midW;
+    doc.setFillColor(22, 185, 121);
+    doc.rect(margin, barY, lowW, barH, "F");
+    doc.setFillColor(242, 183, 5);
+    doc.rect(margin + lowW, barY, midW, barH, "F");
+    doc.setFillColor(217, 45, 32);
+    doc.rect(margin + lowW + midW, barY, highW, barH, "F");
+
+    const markerX = margin + PDF_CONTENT_WIDTH * Math.min(1, Math.max(0, scored.ratio));
+    doc.setFillColor(16, 24, 40);
+    doc.rect(markerX - 0.9, barY - 1.6, 1.8, barH + 3.2, "F");
+
+    y = barY + barH + 4;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(110, 110, 110);
+    doc.text("Baixo", margin, y);
+    doc.text("Médio", margin + lowW + midW / 2, y, { align: "center" });
+    doc.text("Alto", PDF_LAYOUT.pageWidth - margin, y, { align: "right" });
+    y += 7;
+
+    doc.setFontSize(10);
+    doc.setTextColor(16, 24, 40);
+    doc
+      .splitTextToSize(RISK_INTERPRETATION[scored.level] || "", PDF_CONTENT_WIDTH)
+      .forEach((line) => {
+        doc.text(line, margin, y);
+        y += 4.8;
+      });
+    y += 7;
+
+    // Risco por categoria
+    y = pdfSectionTitle(doc, "Risco por categoria", y);
+    const categoryRows = Object.entries(scored.byCategory)
+      .map(([category, score]) => {
+        const max = scored.categoryMax[category] || 1;
+        return { category, score, max, percent: Math.round((score / max) * 100) };
+      })
+      .sort((a, b) => b.percent - a.percent);
+
+    categoryRows.forEach((row, index) => {
+      y = pdfContentTop(doc, y, 9);
+      if (index % 2 === 0) {
+        doc.setFillColor(250, 249, 245);
+        doc.rect(margin, y - 5.2, PDF_CONTENT_WIDTH, 8, "F");
+      }
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(16, 24, 40);
+      doc.text(row.category, margin + 2, y);
+
+      doc.setFontSize(9);
+      doc.setTextColor(110, 110, 110);
+      doc.text(`${row.score}/${row.max} pts`, margin + 88, y, { align: "right" });
+
+      const trackX = margin + 94;
+      const trackW = 54;
+      doc.setFillColor(232, 229, 221);
+      doc.rect(trackX, y - 2.8, trackW, 3.4, "F");
+      const fillColor =
+        row.percent >= 67 ? [217, 45, 32] : row.percent >= 34 ? [242, 183, 5] : [22, 185, 121];
+      doc.setFillColor(...fillColor);
+      doc.rect(trackX, y - 2.8, (trackW * Math.min(100, row.percent)) / 100, 3.4, "F");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(16, 24, 40);
+      doc.text(`${row.percent}%`, PDF_LAYOUT.pageWidth - margin, y, { align: "right" });
+      y += 8;
+    });
+    y += 4;
+
+    // Gráficos (imagens do Chart.js)
+    y = pdfSectionTitle(doc, "Gráficos da avaliação", y);
+    const categoryChart = getChartImage(chartCategorias);
+    const radarChart = getChartImage(chartRadar);
+
+    if (categoryChart) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(16, 24, 40);
+      y = pdfContentTop(doc, y, 16);
+      doc.text("Risco por categoria (%)", margin, y);
+      y += 4;
+      y = pdfAddImage(doc, categoryChart, y, 84);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(110, 110, 110);
+      doc.text("Figura 1 — percentual de risco em cada categoria de hábito.", margin, y);
+      y += 8;
+    }
+
+    if (radarChart) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(16, 24, 40);
+      y = pdfContentTop(doc, y, 16);
+      doc.text("Radar de exposição", margin, y);
+      y += 4;
+      y = pdfAddImage(doc, radarChart, y, 84);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(110, 110, 110);
+      doc.text("Figura 2 — quanto mais distante do centro, maior o risco na categoria.", margin, y);
+      y += 8;
+    }
+
+    if (!categoryChart && !radarChart) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(110, 110, 110);
+      const note = doc.splitTextToSize(
+        "Os gráficos não puderam ser incluídos nesta exportação (biblioteca de gráficos indisponível). A tabela de categorias acima resume os mesmos dados.",
+        PDF_CONTENT_WIDTH
+      );
+      y = pdfContentTop(doc, y, note.length * 4.8 + 2);
+      note.forEach((line) => {
+        doc.text(line, margin, y);
+        y += 4.8;
+      });
+      y += 6;
+    }
+
+    // Recomendações
+    y = pdfSectionTitle(doc, "Recomendações personalizadas", y);
+    recs.forEach((rec) => {
+      const lines = doc.splitTextToSize(rec, PDF_CONTENT_WIDTH - 7);
+      y = pdfContentTop(doc, y, lines.length * 4.8 + 3);
+
+      doc.setFillColor(36, 71, 229);
+      doc.circle(margin + 1.6, y - 1.3, 1.1, "F");
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(16, 24, 40);
+      lines.forEach((line) => {
+        doc.text(line, margin + 6, y);
+        y += 4.8;
+      });
+      y += 3;
+    });
+
+    // Nota final
+    y = pdfContentTop(doc, y, 22);
+    doc.setFillColor(247, 245, 239);
+    doc.rect(margin, y - 4, PDF_CONTENT_WIDTH, 20, "F");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(110, 110, 110);
+    [
+      "Este relatório é educativo e não substitui uma avaliação profissional de segurança.",
+      "Nenhuma senha ou dado sensível foi coletado: as respostas ficam apenas no seu navegador.",
+      "Fundamentação: LGPD, Arts. 6º e 46 a 50 — segurança e prevenção a incidentes.",
+    ].forEach((line, index) => {
+      doc.text(line, margin + 3, y + 1 + index * 4.6);
+    });
+
+    pdfFooter(doc);
     doc.save("datashield-relatorio-risco.pdf");
   }
 

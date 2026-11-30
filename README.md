@@ -12,7 +12,7 @@ Fundamentação legal de referência: **LGPD**, Arts. 6º, 46 a 50.
 
 | Produto | Descrição |
 |--------|-----------|
-| **Site interativo** | Questionário, pontuação (baixo/médio/alto), gráficos, simulador, recomendações e exportação de relatório em PDF (somente resultado da avaliação). |
+| **Site interativo** | Questionário, pontuação (baixo/médio/alto), gráficos, simulador, recomendações e exportação de relatório em PDF (com gráficos, resumo por categoria e recomendações). |
 | **Cartilha digital** | Material completo *Escudo Digital* em link externo, acessível pela navegação e pelas orientações. Material de apoio: `scr/doc/folder_informativo_seguranca_digital_triptico.pptx`. |
 
 O sistema **não solicita senhas reais** e mantém respostas do questionário apenas no navegador (`localStorage`), sem envio a servidor.

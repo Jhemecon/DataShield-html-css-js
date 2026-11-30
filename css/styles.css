@@ -307,14 +307,12 @@ a:hover {
 
 .hero {
   position: relative;
-  padding: 5rem 0 4.5rem;
   overflow: hidden;
   background-color: var(--paper);
   background-image:
     radial-gradient(circle at 88% 12%, rgba(36, 71, 229, 0.12), transparent 32%),
     radial-gradient(rgba(16, 24, 40, 0.14) 1px, transparent 1px);
   background-size: auto, 24px 24px;
-  border-bottom: 2px solid var(--ink);
 }
 
 .hero-grid {
@@ -722,7 +720,7 @@ a:hover {
   color: var(--white);
 }
 
-.section-dark h2 {
+.section.section-dark > .container > h2 {
   color: var(--white);
 }
 
@@ -1663,8 +1661,10 @@ a:hover {
 }
 
 .practice-window__body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 2rem 2rem 1.75rem;
+  padding: 2rem 2rem 1.5rem;
 }
 
 .practice-counter {
@@ -1717,14 +1717,14 @@ a:hover {
 
 .practice-window__footer {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  ems: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-top: 1.55rem;
-  padding-top: 1.2rem;
+  padding: 1.1rem 2rem 1.3rem;
   border-top: 2px solid var(--ink);
+  background: var(--white);
 }
 
 .practice-link {
@@ -1902,6 +1902,7 @@ a:hover {
 
   .practice-window__footer {
     align-items: stretch;
+    padding: 1rem 1.25rem 1.1rem;
   }
 
   .practice-nav {
